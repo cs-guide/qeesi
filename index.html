@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>化学物質過敏症セルフチェック｜QEESI自動採点</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F5F0E8;
+  --bg-sub: #E8F0E0;
+  --card: #ffffff;
+  --text: #2D2D2D;
+  --text-soft: #5b5b54;
+  --green: #6B8F5E;
+  --green-deep: #4f6e45;
+  --line: #ded7c9;
+  --warn: #C0392B;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  font-size: 15px;
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 24px 18px 80px; }
+header h1 { font-size: 21px; margin: 0 0 6px; color: var(--green-deep); }
+header p.lead { margin: 0 0 16px; color: var(--text-soft); font-size: 14px; }
+.disclaimer {
+  background: var(--bg-sub);
+  border-left: 4px solid var(--green);
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--text-soft);
+  margin-bottom: 24px;
+}
+.disclaimer strong { color: var(--text); }
+.section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 8px; margin-bottom: 18px; }
+.section h2 { font-size: 16px; margin: 0 0 4px; color: var(--green-deep); }
+.section .desc { font-size: 13px; color: var(--text-soft); margin: 0 0 14px; }
+.item { padding: 12px 0; border-top: 1px dashed var(--line); }
+.item:first-of-type { border-top: none; }
+.item-label { font-size: 14px; margin-bottom: 8px; }
+.item-label .qn { color: var(--green-deep); font-weight: 700; margin-right: 4px; }
+.btn-group { display: flex; gap: 3px; }
+.btn-group.scale button { flex: 1; min-width: 0; }
+.btn-group button {
+  padding: 9px 0;
+  border: 1px solid var(--line); background: #fff; color: var(--text);
+  border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.btn-group.yesno button { flex: 1; padding: 11px 0; font-size: 14px; }
+.btn-group button:hover { background: var(--bg-sub); }
+.btn-group button.selected { background: var(--green); color: #fff; border-color: var(--green); }
+.scale-hint { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-soft); margin-top: 5px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 24px; }
+button.act {
+  font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  border: none; border-radius: 10px; padding: 13px 22px;
+}
+.btn-main { background: var(--green); color: #fff; }
+.btn-main:hover { background: var(--green-deep); }
+.btn-sub { background: #fff; color: var(--green-deep); border: 1px solid var(--green); }
+.btn-sub:hover { background: var(--bg-sub); }
+#result { display: none; }
+.result-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 18px; margin-bottom: 18px; }
+.score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.score-box { background: var(--bg-sub); border-radius: 10px; padding: 12px; text-align: center; }
+.score-box .name { font-size: 12px; color: var(--text-soft); }
+.score-box .num { font-size: 26px; font-weight: 800; color: var(--green-deep); line-height: 1.2; }
+.score-box .zone { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.zone-low { color: var(--green); }
+.zone-mid { color: #b8860b; }
+.zone-high { color: var(--warn); }
+.criteria { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 12px; font-size: 13px; }
+.criteria h4 { margin: 0 0 6px; font-size: 14px; color: var(--green-deep); }
+.criteria .crit-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.badge { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.badge-yes { background: #fbeae8; color: var(--warn); }
+.badge-no { background: var(--bg-sub); color: var(--green-deep); }
+.verdict { background: var(--bg-sub); border-radius: 10px; padding: 16px; font-size: 14px; margin-top: 12px; }
+.verdict h3 { margin: 0 0 8px; font-size: 15px; color: var(--green-deep); }
+.note-unanswered { font-size: 13px; color: var(--warn); margin: 8px 0 0; }
+canvas { max-width: 100%; }
+.chart-wrap { margin: 10px auto; max-width: 420px; }
+.progress { position: sticky; top: 0; background: var(--bg); padding: 8px 0; font-size: 12px; color: var(--text-soft); z-index: 5; }
+.progress-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.progress-bar span { display: block; height: 100%; background: var(--green); width: 0%; transition: width .3s; }
+footer { font-size: 12px; color: var(--text-soft); text-align: center; margin-top: 30px; }
+footer a { color: var(--green-deep); font-weight: 700; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+#errbox { display:none; background:#fbeae8; color:var(--warn); border-radius:8px; padding:12px; font-size:13px; margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>化学物質過敏症セルフチェック</h1>
+    <p class="lead">QEESI（環境曝露・感受性に関する問診票）に沿った、自動採点のセルフチェックです。</p>
+  </header>
+
+  <div id="errbox"></div>
+
+  <div class="disclaimer">
+    このセルフチェックはQEESIという国際的に使われている問診票の構造に沿って作りました。医学的な診断ではなく、「いまの自分を知るための目安」としてとらえてください。気になることがあれば、専門の医療機関にご相談いただくのが安心です。回答はこの画面の中だけで計算され、どこにも送信されません。<br>
+    各項目は 0〜 10の11段階です。すべての項目で数字をひとつ選んでください。（マスキングの章だけは「いいえ・はい」で答えてください。）
+  </div>
+
+  <div class="progress">
+    回答の進み具合：<span id="progress-text">0 / 50 項目</span>
+    <div class="progress-bar"><span id="progress-fill"></span></div>
+  </div>
+
+  <div id="form"></div>
+
+  <div class="actions">
+    <button class="act btn-main" onclick="calculate()">採点する</button>
+    <button class="act btn-sub" onclick="resetAll()">回答をリセット</button>
+  </div>
+
+  <div id="result">
+    <div class="result-card">
+      <h2 style="margin-top:0;color:var(--green-deep);font-size:18px;">あなたのセルフチェック結果</h2>
+      <p class="note-unanswered" id="unanswered-note"></p>
+      <div class="chart-wrap"><canvas id="radar"></canvas></div>
+      <div class="score-grid" id="score-grid"></div>
+
+      <div class="criteria" id="criteria"></div>
+
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="disclaimer" style="margin-bottom:0;">
+      くりかえしになりますが、これは診断ではありません。スコアが高くても低くても、それだけで何かが決まるわけではありません。体調の記録をつけておくと、医療機関に相談するときの助けになります。あなたの「つらい」は、気のせいではありません。ひとりで抱え込まず、信頼できる人や専門家とつながってくださいね。🌿
+    </div>
+  </div>
+
+  <footer>
+    <a href="https://note.com/cs_guide" target="_blank" rel="noopener noreferrer">CS guide -化学物質過敏症を楽にする暮らしの提案-</a><br>
+    ※ QEESI: Quick Environmental Exposure and Sensitivity Inventory（Miller &amp; Prihoda）。判定はMillerらおよびHojoら（日本人向け）の提案を参考にしています。
+  </footer>
+</div>
+
+<script>
+window.onerror = function(msg){
+  var e = document.getElementById("errbox");
+  if(e){ e.style.display="block"; e.textContent = "エラーが発生しました: " + msg; }
+};
+
+// ===== QEESI日本語版 全50問 =====
+const SCALES = [
+  {
+    key: "chemical", type: "scale",
+    title: "1｜化学物質暴露による反応",
+    desc: "次の化学物質の暴露に対する反応について答えてください。（0＝反応なし／5＝中程度の反応／10＝動けなくなるほどの症状）",
+    low: "反応なし", high: "動けなくなる",
+    start: 1,
+    items: [
+      "車の排気ガス",
+      "タバコの煙",
+      "殺虫剤、除草剤",
+      "ガソリン臭",
+      "ペンキ、シンナー",
+      "消毒剤、漂白剤、各種クリーナー",
+      "特定の香水、芳香剤、清涼剤",
+      "コールタールやアスファルト臭",
+      "マニキュア、除光液、ヘアスプレー",
+      "新しい絨毯、カーテン、新車臭"
+    ]
+  },
+  {
+    key: "other", type: "scale",
+    title: "2｜その他の暴露による反応",
+    desc: "その他の化学物質暴露による反応について答えてください。（0＝反応なし／5＝中程度／10＝動けなくなるほど）",
+    low: "反応なし", high: "動けなくなる",
+    start: 11,
+    items: [
+      "水道のカルキ臭、他の臭い",
+      "キャンディ、ピザ、牛乳、油、てんぷら、肉、バーベキュー、たまねぎ、にんにく、香辛料、グルタミンソーダ（味の素等）などのような添加物、特定の植物に対する反応",
+      "なにか習慣性になっていたり、食べないと体調不良になるような特別な食べ物への反応",
+      "食後一定時間気持ちが悪い",
+      "コーヒー、紅茶、日本茶、コーラ、チョコレートで気分が悪くなる",
+      "コーヒー、紅茶、日本茶、コーラ、チョコレートを食べないと気分が悪くなる",
+      "少量のビール・ワインのような軽いアルコール飲料で気持ちが悪くなる",
+      "皮膚に触る繊維もの、メタルの装飾品、化粧品類などで気持ちが悪くなる",
+      "抗生物質、麻酔薬、鎮痛剤、精神安定剤、X線造影剤、ワクチン、ピルなどの医薬品、インプラント、入れ歯、避妊薬、避妊器具",
+      "樹、草、花粉、ハウスダスト、かび、動物のあか、虫刺され、特定の食物などで喘息、鼻炎、じんましん、湿疹のようなアレルギー反応"
+    ]
+  },
+  {
+    key: "symptom", type: "scale",
+    title: "3｜あなたの現在の症状",
+    desc: "あなたの現在の症状について答えてください。（0＝反応なし／5＝中程度／10＝動けなくなるほど）",
+    low: "なし", high: "動けなくなる",
+    start: 21,
+    items: [
+      "筋肉、関節の痛み、けいれん、こわばり、力が抜ける（筋）",
+      "眼の刺激、やける感じ、しみる感じ。息切れ、咳のような気管や呼吸症状。たん、鼻汁がのどの奥のほうに流れる感じ。風邪にかかりやすい（気管粘膜）",
+      "動悸、脈の結滞、胸の不安感などの心臓や胸の症状（心・循環）",
+      "お腹の痛み、胃痙攣、膨満感、吐き気、下痢、便秘のような消化器症状（胃腸）",
+      "集中力、記憶力、決断力低下、無気力などを含めた思考力の低下（認識）",
+      "緊張し過ぎ、あがりやすい、刺激されやすい、うつ、泣きたくなったり激情的になったりする。以前興味があったものに興味が持てないなどの気分の変調（情緒）",
+      "めまい、立ちくらみなどの平衡感覚の不調、手足の協調運動の不調、手足のしびれ、手足のチクチク感、眼のピントが合わない（神経・末梢神経）",
+      "頭痛、頭の圧迫感、一杯に詰まった感じなどの頭部症状（頭部）",
+      "発疹、じんま疹、アトピー、皮膚の乾燥感（皮膚）",
+      "外陰部のかゆみまたは痛み、トイレが近い、尿失禁、排尿困難などの泌尿・生殖器症状（泌尿・生殖器）"
+    ]
+  },
+  {
+    key: "masking", type: "yesno",
+    title: "4｜マスキング（症状の偽装・化学物質曝露への適応）",
+    desc: "以下はあなたが現在受けている曝露に関する質問です。「いいえ・はい」で答えてください。",
+    start: 31,
+    items: [
+      "週に1回以上タバコを吸ったりしますか",
+      "アルコールの入った飲料、ビール、ワインを週に1回以上飲みますか",
+      "コーヒー系の飲み物を週に1回以上飲みますか",
+      "香水、ヘアスプレー、香料入りの化粧品を週に1回以上使用しますか",
+      "過去数年以内に殺虫剤、防かび剤処理を家や職場で使用しましたか",
+      "最近、仕事や趣味で週1回以上よく化学物質やガス、煙にさらされましたか",
+      "いつもタバコを吸う家族や同居人はいますか",
+      "家庭で燃焼したガスが部屋の中に出るガスストーブや石油ストーブを使いますか",
+      "繊維類を柔らかくする薬（柔軟剤など）をよく使いますか",
+      "ステロイド剤、鎮痛剤、抗うつ剤、精神安定剤、睡眠薬などをよく使いますか"
+    ]
+  },
+  {
+    key: "life", type: "scale",
+    title: "5｜日常生活の障害の程度",
+    desc: "日常生活の障害の程度について答えてください。（0＝まったく障害なし／5＝中程度の障害あり／10＝まったくダメである）",
+    low: "障害なし", high: "まったくダメ",
+    start: 41,
+    items: [
+      "あなたは食事を普通にとっていますか",
+      "仕事は十分に出来ますか。または学校へ通えていますか",
+      "新しい家具・調度品に耐えられますか",
+      "衣類の使用に問題はないですか",
+      "旅行や車のドライブは大丈夫ですか",
+      "化粧品や防臭剤などは使えますか",
+      "集会、レストランなどへ外出するなど、一般の社会的活動に参加できますか",
+      "趣味やレクリエーションは行えますか",
+      "配偶者など家族とうまくいっていますか",
+      "料理・家の掃除、アイロンがけ、庭の手入れなどの仕事は、普通に出来ていますか"
+    ]
+  }
+];
+
+const STORAGE_KEY = "qeesi_oohashi_v3";
+const TOTAL = 50;
+
+// 回答状態（id -> 0..10 または yes/no）。未回答は undefined。
+let answers = {};
+
+function buildForm() {
+  const form = document.getElementById("form");
+  let html = "";
+  SCALES.forEach(scale => {
+    html += `<div class="section"><h2>${scale.title}</h2><p class="desc">${scale.desc}</p>`;
+    scale.items.forEach((item, i) => {
+      const id = `${scale.key}_${i}`;
+      const qn = scale.start + i;
+      if (scale.type === "scale") {
+        let btns = "";
+        for (let n = 0; n <= 10; n++) {
+          btns += `<button type="button" id="${id}_b${n}" onclick="selectScale('${id}',${n})">${n}</button>`;
+        }
+        html += `
+          <div class="item">
+            <div class="item-label"><span class="qn">問${qn}</span>${item}</div>
+            <div class="btn-group scale" id="${id}_group">${btns}</div>
+            <div class="scale-hint"><span>0 ${scale.low}</span><span>5 中程度</span><span>10 ${scale.high}</span></div>
+          </div>`;
+      } else {
+        html += `
+          <div class="item">
+            <div class="item-label"><span class="qn">問${qn}</span>${item}</div>
+            <div class="btn-group yesno" id="${id}_group">
+              <button type="button" id="${id}_no" onclick="selectYesNo('${id}',false)">いいえ</button>
+              <button type="button" id="${id}_yes" onclick="selectYesNo('${id}',true)">はい</button>
+            </div>
+          </div>`;
+      }
+    });
+    html += `</div>`;
+  });
+  form.innerHTML = html;
+}
+
+function selectScale(id, val) {
+  answers[id] = val;
+  const group = document.getElementById(id + "_group");
+  Array.from(group.children).forEach((btn, n) => {
+    btn.classList.toggle("selected", n === val);
+  });
+  saveState();
+  updateProgress();
+}
+
+function selectYesNo(id, val) {
+  answers[id] = val;
+  document.getElementById(id + "_no").classList.toggle("selected", val === false);
+  document.getElementById(id + "_yes").classList.toggle("selected", val === true);
+  saveState();
+  updateProgress();
+}
+
+function updateProgress() {
+  let answered = 0;
+  SCALES.forEach(scale => {
+    scale.items.forEach((_, i) => {
+      if (answers[`${scale.key}_${i}`] !== undefined) answered++;
+    });
+  });
+  document.getElementById("progress-text").textContent = `${answered} / ${TOTAL} 項目`;
+  document.getElementById("progress-fill").style.width = (answered / TOTAL * 100) + "%";
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(answers)); } catch(e) {}
+}
+
+function loadState() {
+  let state;
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch(e) { state = null; }
+  if (!state) return;
+  answers = state;
+  SCALES.forEach(scale => {
+    scale.items.forEach((_, i) => {
+      const id = `${scale.key}_${i}`;
+      const v = answers[id];
+      if (v === undefined) return;
+      if (scale.type === "scale") {
+        const group = document.getElementById(id + "_group");
+        if (group) Array.from(group.children).forEach((btn, n) => btn.classList.toggle("selected", n === v));
+      } else {
+        const noEl = document.getElementById(id + "_no");
+        const yesEl = document.getElementById(id + "_yes");
+        if (noEl) noEl.classList.toggle("selected", v === false);
+        if (yesEl) yesEl.classList.toggle("selected", v === true);
+      }
+    });
+  });
+  updateProgress();
+}
+
+function resetAll() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  answers = {};
+  document.querySelectorAll(".btn-group button.selected").forEach(b => b.classList.remove("selected"));
+  document.getElementById("result").style.display = "none";
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ===== 採点 =====
+function scaleScore(key) {
+  let sum = 0;
+  for (let i = 0; i < 10; i++) {
+    const v = answers[`${key}_${i}`];
+    sum += (typeof v === "number") ? v : 0;
+  }
+  return sum;
+}
+function maskingScore() {
+  let c = 0;
+  for (let i = 0; i < 10; i++) {
+    if (answers[`masking_${i}`] === true) c++;
+  }
+  return c;
+}
+function countUnanswered() {
+  let n = 0;
+  SCALES.forEach(scale => scale.items.forEach((_, i) => {
+    if (answers[`${scale.key}_${i}`] === undefined) n++;
+  }));
+  return n;
+}
+
+// 程度判定（QEESI基準）
+function zoneSymChem(s) { // 症状・化学物質不耐性
+  if (s >= 40) return { label: "高度", cls: "zone-high" };
+  if (s >= 20) return { label: "中等度", cls: "zone-mid" };
+  return { label: "軽度", cls: "zone-low" };
+}
+function zoneOther(s) { // その他の不耐性
+  if (s >= 25) return { label: "高度", cls: "zone-high" };
+  if (s >= 12) return { label: "中等度", cls: "zone-mid" };
+  return { label: "軽度", cls: "zone-low" };
+}
+function zoneLife(s) { // 日常生活障害
+  if (s >= 24) return { label: "高度", cls: "zone-high" };
+  if (s >= 12) return { label: "中等度", cls: "zone-mid" };
+  return { label: "軽度", cls: "zone-low" };
+}
+function zoneMask(s) { // マスキング
+  if (s >= 6) return { label: "高度", cls: "zone-high" };
+  if (s >= 4) return { label: "中等度", cls: "zone-mid" };
+  return { label: "軽度", cls: "zone-low" };
+}
+
+let radarChart = null;
+
+function calculate() {
+  try {
+    const sc = {
+      chemical: scaleScore("chemical"),
+      other: scaleScore("other"),
+      symptom: scaleScore("symptom"),
+      life: scaleScore("life")
+    };
+    const mask = maskingScore();
+    const unanswered = countUnanswered();
+
+    // 結果表示を先に出す（チャートでつまずいてもスコアは見える）
+    document.getElementById("result").style.display = "block";
+
+    // 未回答の注記
+    const noteEl = document.getElementById("unanswered-note");
+    noteEl.textContent = unanswered > 0
+      ? `未回答の項目が ${unanswered} 件あります。未回答は 0（反応なし／いいえ）として計算しています。すべて答えると、より正確な目安になります。`
+      : "";
+
+    // スコアボックス
+    const boxes = [
+      { name: "症状", val: sc.symptom, zone: zoneSymChem(sc.symptom), max: 100 },
+      { name: "化学物質不耐性", val: sc.chemical, zone: zoneSymChem(sc.chemical), max: 100 },
+      { name: "その他の不耐性", val: sc.other, zone: zoneOther(sc.other), max: 100 },
+      { name: "日常生活の障害", val: sc.life, zone: zoneLife(sc.life), max: 100 },
+      { name: "マスキング", val: mask, zone: zoneMask(mask), max: 10 }
+    ];
+    let grid = "";
+    boxes.forEach(b => {
+      grid += `<div class="score-box"><div class="name">${b.name}</div><div class="num">${b.val}<span style="font-size:13px;color:var(--text-soft);">/${b.max}</span></div><div class="zone ${b.zone.cls}">${b.zone.label}</div></div>`;
+    });
+    document.getElementById("score-grid").innerHTML = grid;
+
+    // 判定基準（Miller / Hojo）
+    const millerHit = (sc.symptom >= 40 && sc.chemical >= 40);
+    let hojoCount = 0;
+    if (sc.symptom >= 20) hojoCount++;
+    if (sc.chemical >= 40) hojoCount++;
+    if (sc.life >= 10) hojoCount++;
+    const hojoHit = (hojoCount >= 2);
+
+    const badge = (hit) => hit
+      ? `<span class="badge badge-yes">当てはまる</span>`
+      : `<span class="badge badge-no">当てはまらない</span>`;
+
+    document.getElementById("criteria").innerHTML = `
+      <h4>判定の目安</h4>
+      <div class="crit-row">${badge(millerHit)}<span>Millerらの基準：症状≧40点 かつ 化学物質不耐性≧40点</span></div>
+      <div class="crit-row">${badge(hojoHit)}<span>Hojoらの基準（日本人向け）：症状≧20点／化学物質不耐性≧40点／日常生活障害≧10点 のうち2項目以上（現在 ${hojoCount} 項目該当）</span></div>
+    `;
+
+    // 総合メッセージ（断定しない）
+    let verdict = "";
+    if (millerHit || hojoHit) {
+      verdict = `<h3>感受性が高めと評価される範囲にあるようです</h3>
+        判定の目安のいずれかに当てはまっています。これは、化学物質過敏症の方に見られるパターンに近いと言われる範囲です。あくまで目安ですが、一度、化学物質過敏症やシックハウス症候群を診てくれる医療機関に相談してみるのも、ひとつの選択肢だと思います。`;
+    } else if (sc.symptom >= 20 || sc.chemical >= 20 || hojoCount >= 1) {
+      verdict = `<h3>いくつか、気になる反応があるようです</h3>
+        反応や症状のいくつかが、中くらいのゾーンに出ています。今すぐどうこうという話ではありませんが、どんなときに・どんなにおいで・どんな症状が出たかを記録しておくと、自分の傾向が見えてきます。記録は、医療機関に相談するときにも役立ちます。`;
+    } else {
+      verdict = `<h3>現時点では、強い傾向は見られないようです</h3>
+        いまのところ、大きく目立つ反応は出ていないようです。体調や環境は変わっていくものなので、気になる変化があったときに、また試してみてください。`;
+    }
+    if (mask >= 6) {
+      verdict += `<br><br><span style="font-size:13px;color:var(--text-soft);">なお、マスキング（日常の曝露）が高めです。日常的に化学物質に触れていると、本来の反応が隠れて、スコアが実際より低めに出ることがあると言われています。この点も含めて、結果は幅をもって見てくださいね。</span>`;
+    }
+    document.getElementById("verdict").innerHTML = verdict;
+
+    // レーダーチャート（失敗してもスコア表示は維持）
+    try {
+      if (typeof Chart !== "undefined") {
+        const ctx = document.getElementById("radar").getContext("2d");
+        if (radarChart) radarChart.destroy();
+        radarChart = new Chart(ctx, {
+          type: "radar",
+          data: {
+            labels: ["症状", "化学物質不耐性", "その他の不耐性", "日常生活の障害"],
+            datasets: [{
+              label: "あなたのスコア",
+              data: [sc.symptom, sc.chemical, sc.other, sc.life],
+              backgroundColor: "rgba(107,143,94,0.25)",
+              borderColor: "#6B8F5E",
+              borderWidth: 2,
+              pointBackgroundColor: "#4f6e45"
+            }]
+          },
+          options: {
+            scales: { r: { min: 0, max: 100, ticks: { stepSize: 20, color: "#5b5b54" }, pointLabels: { font: { size: 12 }, color: "#2D2D2D" } } },
+            plugins: { legend: { display: false } }
+          }
+        });
+      } else {
+        document.querySelector(".chart-wrap").style.display = "none";
+      }
+    } catch (chartErr) {
+      document.querySelector(".chart-wrap").style.display = "none";
+    }
+
+    document.getElementById("result").scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    window.onerror("採点中にエラー: " + (err && err.message ? err.message : err));
+  }
+}
+
+// ===== 初期化 =====
+buildForm();
+loadState();
+updateProgress();
+</script>
+</body>
+</html>
